@@ -1,12 +1,9 @@
-USSD TH Finder
+# USSD TH
 
-ค้นหารหัส USSD ของค่ายมือถือไทย (AIS, True, dtac และอื่นๆ)
+รหัสกดมือถือที่ใช้บ่อย: AIS, True, dtac, my
 
-ไฟล์
-- ussd_th_finder.html  หน้าเว็บค้นหาแบบ standalone เปิดด้วยเบราว์เซอร์ได้เลย
-- ussdth.py            เวอร์ชัน command line
-- ussd.py              สคริปต์ USSD
+    ussd           เมนู
+    ussd ais เน็ต   ค้นหา
+    ussd web       หน้าเว็บ http://localhost:8080
 
-วิธีเปิดหน้าเว็บบน Termux
-cd ussd && python3 -m http.server 8080 --bind 127.0.0.1
-แล้วเปิด http://localhost:8080/ussd_th_finder.html
+แก้ข้อมูลที่ data.json ไฟล์เดียว (รหัสและราคาเปลี่ยนได้ ตรวจกับค่ายก่อนใช้)

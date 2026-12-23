@@ -1,66 +1,71 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>USSD TH</title>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
+<title>รหัสกดมือถือ</title>
 <style>
 :root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--ink:#16202b;--soft:#5d6b79;--line:#dde2e8;--c:#0f8a3c}
 @media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#1a222c;--ink:#eef3f8;--soft:#9aa9b8;--line:#2b3643}}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Anuphan,system-ui,sans-serif;padding-bottom:40px}
-header{background:var(--c);color:#fff;padding:22px 16px 16px;border-radius:0 0 24px 24px}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Anuphan,system-ui,sans-serif;padding-bottom:50px}
+header{position:sticky;top:0;z-index:2;background:var(--c);color:#fff;padding:12px;border-radius:0 0 18px 18px}
 header>*,main{max-width:560px;margin-inline:auto}
-h1{font-size:1.5rem;margin-bottom:12px}
-input{width:100%;font:inherit;border:0;border-radius:12px;padding:12px 14px;background:#fff;color:#16202b}
-nav{display:flex;gap:6px;margin-top:12px}
-nav button{flex:1;font:600 .95rem Anuphan,system-ui;padding:9px 0;border-radius:10px;border:1px solid #fff8;background:none;color:#fff}
+input{display:block;width:100%;font:inherit;border:0;border-radius:12px;padding:11px 14px;background:#fff;color:#16202b}
+nav{display:flex;gap:6px;margin-top:8px}
+nav button{flex:1;font:600 1rem system-ui;padding:8px 0;border-radius:10px;border:1px solid #fff8;background:none;color:#fff}
 nav button[aria-pressed=true]{background:#fff;color:#16202b}
-main{padding:0 14px}
-h2{font-size:.95rem;color:var(--soft);margin:22px 4px 8px}
-ul{list-style:none;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
-li{display:flex;align-items:center;gap:10px;padding:12px 14px}
+main{padding:0 12px}
+h2{font-size:.95rem;color:var(--soft);margin:18px 4px 6px}
+ul{list-style:none;padding:0;background:var(--card);border-radius:14px;overflow:hidden}
+li{display:flex;align-items:center;gap:8px;padding:10px 12px}
 li+li{border-top:1px solid var(--line)}
-li div{flex:1;min-width:0;cursor:pointer}
-b{display:block;font-size:1.35rem;letter-spacing:.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.code{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.code b{display:block;font-size:1.3rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 small{display:block;color:var(--soft)}
-a{flex:none;background:var(--c);color:#fff;text-decoration:none;font-weight:600;padding:9px 16px;border-radius:99px}
-:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px}
+.warn{color:#b26a00}
+.pin{background:none;border:0;font-size:1.3rem;color:var(--soft);padding:6px}
+.pin[aria-pressed=true]{color:#f5a300}
+a{flex:none;background:var(--c);color:#fff;text-decoration:none;font-weight:600;padding:8px 15px;border-radius:99px}
+footer{margin:20px 4px;color:var(--soft);font-size:.85rem}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;white-space:nowrap}
 #toast:empty{display:none}
 </style></head><body>
-<header><h1>รหัสกดมือถือ</h1>
-<input id="q" type="search" placeholder="ค้นหา เช่น เน็ต, ซื้อวัน" aria-label="ค้นหา">
-<nav id="tabs"></nav></header>
+<header><input id="q" type="search" placeholder="ค้นหา เช่น เน็ต, ซื้อ 30" aria-label="ค้นหา"><nav id="tabs"></nav></header>
 <main id="list"></main><p id="toast" role="status"></p>
 <script>
 const $=s=>document.querySelector(s);
-let db,cur;
-try{cur=localStorage.getItem('carrier')}catch(e){}
-const row=(code,name,note)=>{
- const manual=/[ก-๛]/.test(code);
- return `<li><div tabindex="0" role="button" data-code="${code}" aria-label="คัดลอก ${code}"><b>${code}</b><small>${name}</small>${note?`<small>${note}</small>`:''}</div>${manual?'':`<a href="tel:${code.replace(/#/g,'%23')}">โทร</a>`}</li>`};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+let db,cur=load('carrier','ais'),pins=load('pins',[]),timer;
+function row(i,key){
+ const call=/[ก-๛]/.test(i.code)?'':`<a href="tel:${i.code.replace(/#/g,'%23')}">โทร</a>`;
+ const flag=i.status?`<small class="${i.status==='F'?'warn':''}">${db.status[i.status]}</small>`:'';
+ const pin=key?`<button class="pin" data-pin="${esc(key)}" aria-pressed="${pins.includes(key)}" aria-label="ปักหมุด">★</button>`:'';
+ return `<li><button class="code" data-code="${esc(i.code)}"><b>${esc(i.code)}</b>${esc(i.name)}${i.note?`<small>${esc(i.note)}</small>`:''}${flag}</button>${pin}${call}</li>`;
+}
+const block=(title,rows)=>rows.length?`<h2>${esc(title)}</h2><ul>${rows.join('')}</ul>`:'';
 function draw(){
  const c=db.carriers.find(x=>x.id===cur)||db.carriers[0];cur=c.id;
- const q=$('#q').value.trim().toLowerCase();
  document.documentElement.style.setProperty('--c',c.color);
- $('#tabs').innerHTML=db.carriers.map(x=>`<button data-id="${x.id}" aria-pressed="${x.id===cur}">${x.name}</button>`).join('');
- const items=c.items.filter(i=>(i.group+i.name+i.code).toLowerCase().includes(q));
- const groups=[...new Set(items.map(i=>i.group))];
- let h=groups.map(g=>`<h2>${g}</h2><ul>${items.filter(i=>i.group===g).map(i=>row(i.code,i.name,i.note)).join('')}</ul>`).join('');
- if(!items.length)h=`<h2>ไม่พบใน ${c.name} ลองคำอื่นหรือเปลี่ยนค่าย</h2>`;
- if(!q)h+=`<h2>ติดต่อและฉุกเฉิน</h2><ul>${row(c.call,c.name+' Call Center')}${db.sos.map(s=>row(s[1],s[0])).join('')}</ul>`;
- $('#list').innerHTML=h;
+ $('#tabs').innerHTML=db.carriers.map(x=>`<button data-tab="${x.id}" aria-pressed="${x.id===cur}">${x.name}</button>`).join('');
+ const words=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
+ const hit=t=>words.every(w=>t.toLowerCase().includes(w));
+ const found=c.items.filter(i=>hit([i.group,i.name,i.code,i.note].join(' ')));
+ const key=i=>c.id+i.code;
+ let h=words.length?'':block('ปักหมุด',found.filter(i=>pins.includes(key(i))).map(i=>row(i,key(i))));
+ for(const g of new Set(found.map(i=>i.group)))h+=block(g,found.filter(i=>i.group===g).map(i=>row(i,key(i))));
+ const help=[[c.call,c.name+' Call Center'],...db.sos].map(([code,name])=>({code,name})).filter(i=>hit(i.name+' '+i.code+' ฉุกเฉิน'));
+ h+=block('ติดต่อและฉุกเฉิน',help.map(i=>row(i)));
+ $('#list').innerHTML=(h||'<h2>ไม่พบ ลองคำอื่นหรือเปลี่ยนค่าย</h2>')+`<footer>ตรวจข้อมูล ${db.updated} รหัสที่เสียเงินควรเช็กราคาก่อนกด</footer>`;
 }
-function copy(el){
- navigator.clipboard.writeText(el.dataset.code).then(()=>{
-  $('#toast').textContent='คัดลอกแล้ว';setTimeout(()=>$('#toast').textContent='',1200)});
-}
+function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',1500)}
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-id]'),d=e.target.closest('[data-code]');
- if(t){cur=t.dataset.id;try{localStorage.setItem('carrier',cur)}catch(x){}draw()}
- if(d)copy(d);
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.tab){cur=d.tab;save('carrier',cur);draw();scrollTo(0,0)}
+ if(d.pin){pins=pins.includes(d.pin)?pins.filter(p=>p!==d.pin):[...pins,d.pin];save('pins',pins);draw()}
+ if(d.code)Promise.resolve().then(()=>navigator.clipboard.writeText(d.code)).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้'));
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.code)copy(e.target)});
-$('#q').addEventListener('input',draw);
-fetch('data.json').then(r=>r.json()).then(j=>{db=j;draw()});
+$('#q').addEventListener('input',()=>db&&draw());
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{db=j;draw()}).catch(()=>$('#list').innerHTML='<h2>โหลดข้อมูลไม่ได้ ลองรัน ussd web ใหม่</h2>');
 </script></body></html>
